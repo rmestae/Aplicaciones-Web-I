@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Saludos y Horóscopo</title>
+  <style>
+    :root { 
+        font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; 
+    }
+
+    body { 
+        min-height: 100vh; 
+        display: grid; 
+        place-items: center; 
+        background: #0f172a; 
+        margin: 0; 
+    }
+    
+    .card {
+      width: min(680px, 92vw); 
+      color: #0b1220; 
+      background: #ffffff;
+      padding: 1.25rem 1.25rem 1.5rem; 
+      border-radius: 18px;
+      box-shadow: 0 18px 40px rgba(0,0,0,.25);
+    }
+    .muted { 
+        color: #475569; 
+    }
+
+    .headline { 
+        display:flex; 
+        align-items:center; 
+        gap:.6rem; 
+        margin:0 0 .4rem; 
+    }
+    
+    .tag {
+      display:inline-block; 
+      padding:.25rem .55rem; 
+      border-radius:999px; 
+      font-size:.75rem;
+      background:#eef2ff; 
+      color:#3730a3; 
+      border:1px solid #dbeafe;
+    }
+
+    .horoscope { 
+        margin-top: .75rem; 
+        padding: .9rem; 
+        background: #f8fafc; 
+        border: 1px dashed #cbd5e1; 
+        border-radius: 12px; 
+    }
+    
+    a.btn { 
+        color: #fff; 
+        background:#111827; 
+        padding:.7rem 1rem; 
+        border-radius:10px; 
+        text-decoration:none; 
+        display:inline-block; 
+    }
+    
+    .actions { 
+        margin-top:1rem; 
+        display:flex; 
+        gap:.6rem; 
+    }
+    
+    code { 
+        background:#f4f4f5; 
+        padding:.2rem .4rem; 
+        border-radius:6px; 
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <h2 class="headline">👋 ¡Hola, <span id="nombreSpan">Amig@</span>!</h2>
+    <div class="muted">Tu fecha: <span id="fechaSpan">—</span></div>
+    <div class="muted">Tu signo: <span id="signoSpan">—</span> (<span id="numeroSpan">—</span>)</div>
+
+    <div class="horoscope">
+      <strong>Mensaje de hoy:</strong>
+      <div id="mensaje">Cargando horóscopo...</div>
+    </div>
+
+    <div class="actions">
+      <a class="btn" href="index.html">← Regresar</a>
+    </div>
+  </main>
+
+  <script>
+    // --- Utilidades ---
+    const SIGNS = [
+      null, // padding para que 1 = Aries
+      { n:1,  name:'Aries',      emoji:'♈︎', range:[['04','17'], ['05','14']] },
+      { n:2,  name:'Tauro',      emoji:'♉︎', range:[['05','15'], ['06','21']] },
+      { n:3,  name:'Géminis',    emoji:'♊︎', range:[['06','22'], ['07','19']] },
+      { n:4,  name:'Cáncer',     emoji:'♋︎', range:[['07','20'], ['08','10']] },
+      { n:5,  name:'Leo',        emoji:'♌︎', range:[['08','11'], ['09','16']] },
+      { n:6,  name:'Virgo',      emoji:'♍︎', range:[['09','17'], ['10','30']] },
+      { n:7,  name:'Libra',      emoji:'♎︎', range:[['10','31'], ['11','22']] },
+      { n:8,  name:'Escorpio',   emoji:'♏︎', range:[['11','23'], ['11','28']] },
+      { n:9,  name:'Sagitario',  emoji:'♐︎', range:[['12','18'], ['01','20']] },
+      { n:10, name:'Capricornio',emoji:'♑︎', range:[['01','21'], ['02','17']] },
+      { n:11, name:'Acuario',    emoji:'♒︎', range:[['02','18'], ['03','11']] },
+      { n:12, name:'Piscis',     emoji:'♓︎', range:[['03','12'], ['04','16']] },
+    ];
+
+    // 👇 OJO: Ofiuco es el 13 en la API, lo ponemos aparte:
+    const OFIUCO = { n:13, name:'Ofiuco', emoji:'⛎', range:[['11','29'], ['12','17']] };
+
+    function mmdd(dateStr) {
+      // dateStr: "YYYY-MM-DD" -> "MMDD"
+      const [y,m,d] = dateStr.split('-');
+      return m + d.padStart(2,'0');
+    }
+    function between(mmddStr, start, end) {
+      // start/end como ["MM","DD"]
+      const s = start[0] + start[1];
+      const e = end[0] + end[1];
+      if (s <= e) {
+        return mmddStr >= s && mmddStr <= e;
+      } else {
+        // Rango que cruza año (p.ej. Dic->Ene)
+        return mmddStr >= s || mmddStr <= e;
+      }
+    }
+    function getSignNumber(dateStr) {
+      const md = mmdd(dateStr);
+
+      // Primero validamos Ofiuco (13):
+      if (between(md, OFIUCO.range[0], OFIUCO.range[1])) return OFIUCO.n;
+
+      // Luego el resto (1..12):
+      for (let i = 1; i <= 12; i++) {
+        const s = SIGNS[i];
+        if (between(md, s.range[0], s.range[1])) return s.n;
+      }
+      // Si algo falla, por defecto Aries (1)
+      return 1;
+    }
+    function getSignMeta(signNumber) {
+      if (signNumber === 13) return OFIUCO;
+      return SIGNS[signNumber];
+    }
+
+    // --- Cargar parámetros y pintar UI ---
+    // TODO: Crear lógica para traer el signo
+
+    const params = new URLSearchParams(location.search);
+    const nombre = params.get('nombre');
+    const nombreSpan = document.getElementById('nombreSpan');
+    nombreSpan.textContent = nombre;
+
+    //#nombreSpan
+    //console.info(params);
+  </script>
+</body>
+</html>
